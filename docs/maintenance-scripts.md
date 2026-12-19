@@ -21,7 +21,8 @@ Each package entry defines:
 
 - `repo`: GitHub repository used for latest release lookup
 - `manifest`: Scoop manifest path
-- `asset_template`: release asset filename pattern
+- `asset_template`: release asset filename pattern for a single-asset package
+- `architecture_asset_templates`: release asset filename patterns keyed by architecture for a multi-architecture package. Use exactly one of these two fields.
 - `tag_prefix`: release tag prefix to remove from the version
 - `hash_source`: source used for the manifest hash
 
@@ -45,7 +46,7 @@ This updates the following fields inside the related Scoop manifest:
 - `url`
 - `hash`
 
-The script then shows a Git diff for review.
+Run `git diff` after the script finishes to review the manifest changes.
 
 ## Update all configured packages
 
@@ -53,7 +54,7 @@ The script then shows a Git diff for review.
 .\scripts\update-scoop-manifest.ps1 all-packages
 ```
 
-This updates every package defined in `scripts/packages.json`.
+This updates every package defined in `scripts/packages.json`. The manifest updater currently manages `bettertrumpet`, `doublecmd-snapshot`, and `omnisshagent` (AMD64 and ARM64).
 
 ## Commit an update
 
@@ -74,6 +75,11 @@ This keeps the update process reviewable and avoids publishing accidental manife
 ## Release update workflow
 
 When a new upstream version is released, update the related manifest with the local helper script.
+
+1. Verify the upstream version, the exact release asset and SHA-256 digest for each supported architecture.
+2. Review the manifest diff. For a new package, check its shared updater registration, README install command and package table entry. Update this guide if the updater or automation coverage changes.
+3. Validate the manifest and updater behavior. For a new package or a change to installation behavior, test installation and launch in a clean Windows environment and record which architectures were tested.
+4. Review the complete diff and run `git diff --check`. Commit the related files together when authorized, and verify the remote ref after any authorized push.
 
 ### Update one package
 
@@ -111,7 +117,7 @@ This script is different from `update-scoop-manifest.ps1`.
 
 For managed GUI or tray apps, the script can close the running process before update and restart it afterwards only if it was already running.
 
-Currently managed apps:
+Apps managed by the installed-app updater:
 
 ```txt
 bettertrumpet
