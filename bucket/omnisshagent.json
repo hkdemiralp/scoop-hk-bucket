@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "description": "An SSH agent for Windows.",
+  "homepage": "https://github.com/masahide/OmniSSHAgent",
+  "license": "Apache-2.0",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/masahide/OmniSSHAgent/releases/download/v1.0.0/OmniSSHAgent-windows-amd64.exe",
+      "hash": "247a03c27fd37ae750562d82cdba49e72dc826a16f4469fabf3e5cc2332fcdc5"
+    },
+    "arm64": {
+      "url": "https://github.com/masahide/OmniSSHAgent/releases/download/v1.0.0/OmniSSHAgent-windows-arm64.exe",
+      "hash": "92ce1877c46e3ecbcb13ddf44eefdf90057f353cd977576ca7042005f3f72caa"
+    }
+  },
+  "bin": "OmniSSHAgent.exe",
+  "shortcuts": [
+    [
+      "OmniSSHAgent.exe",
+      "OmniSSHAgent"
+    ]
+  ],
+  "pre_install": [
+    "$f = Get-ChildItem \"$dir\\OmniSSHAgent-windows-*.exe\" -ErrorAction SilentlyContinue | Select-Object -First 1; if ($f) { Rename-Item $f.FullName 'OmniSSHAgent.exe' -Force }"
+  ],
+  "checkver": {
+    "github": "https://github.com/masahide/OmniSSHAgent"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/masahide/OmniSSHAgent/releases/download/v$version/OmniSSHAgent-windows-amd64.exe",
+        "hash": {
+          "url": "https://github.com/masahide/OmniSSHAgent/releases/download/v$version/OmniSSHAgent-windows-amd64.exe.sha256"
+        }
+      },
+      "arm64": {
+        "url": "https://github.com/masahide/OmniSSHAgent/releases/download/v$version/OmniSSHAgent-windows-arm64.exe",
+        "hash": {
+          "url": "https://github.com/masahide/OmniSSHAgent/releases/download/v$version/OmniSSHAgent-windows-arm64.exe.sha256"
+        }
+      }
+    }
+  }
+}

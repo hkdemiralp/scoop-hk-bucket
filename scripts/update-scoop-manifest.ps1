@@ -71,13 +71,14 @@ function Update-ScoopManifest {
         throw "Package '$Name' is missing 'manifest' in packages.json"
     }
 
-    if (-not $PackageConfig.asset_template) {
-        throw "Package '$Name' is missing 'asset_template' in packages.json"
+    $assetTemplate = Get-OptionalStringProperty -Object $PackageConfig -Name "asset_template"
+    $architectureTemplates = $PackageConfig.PSObject.Properties["architecture_asset_templates"]
+    if ([bool]$assetTemplate -eq [bool]$architectureTemplates) {
+        throw "Package '$Name' must define exactly one of 'asset_template' and 'architecture_asset_templates' in packages.json"
     }
 
     $repo = [string]$PackageConfig.repo
     $manifestRelativePath = [string]$PackageConfig.manifest
-    $assetTemplate = [string]$PackageConfig.asset_template
     $tagPrefix = Get-OptionalStringProperty -Object $PackageConfig -Name "tag_prefix" -Default ""
     $versionTemplate = Get-OptionalStringProperty -Object $PackageConfig -Name "version_template" -Default "{tag}"
 
@@ -108,34 +109,6 @@ function Update-ScoopManifest {
         raw_tag = $rawTag
     }
 
-    $assetName = Resolve-Template -Template $assetTemplate -Values @{
-        tag = $tag
-        raw_tag = $rawTag
-        version = $version
-    }
-    $asset = $release.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
-
-    if (-not $asset) {
-        $availableAssets = ($release.assets | ForEach-Object { $_.name }) -join ", "
-        throw "Asset '$assetName' not found for '$Name'. Available assets: $availableAssets"
-    }
-
-    $downloadUrl = [string]$asset.browser_download_url
-    if (-not $downloadUrl) {
-        throw "Asset '$assetName' does not include browser_download_url"
-    }
-
-    $digest = [string]$asset.digest
-    if (-not $digest) {
-        throw "Asset '$assetName' does not include digest. Cannot update hash from GitHub asset digest."
-    }
-
-    if (-not $digest.StartsWith("sha256:")) {
-        throw "Unsupported digest format for '$assetName': $digest"
-    }
-
-    $hash = $digest.Substring("sha256:".Length)
-
     $manifestPath = Join-Path $RepoRoot $manifestRelativePath
     if (-not (Test-Path $manifestPath)) {
         throw "Manifest not found for '$Name': $manifestPath"
@@ -144,10 +117,80 @@ function Update-ScoopManifest {
     $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
 
     $oldVersion = [string]$manifest.version
-    $oldUrl = [string]$manifest.url
-    $oldHash = [string]$manifest.hash
 
-    if ($oldVersion -eq $version -and $oldUrl -eq $downloadUrl -and $oldHash -eq $hash) {
+    $targets = if ($architectureTemplates) {
+        $templates = $architectureTemplates.Value
+        if ($templates -isnot [pscustomobject] -or @($templates.PSObject.Properties).Count -eq 0) {
+            throw "Package '$Name' must define a nonempty 'architecture_asset_templates' object in packages.json"
+        }
+        $architecture = $manifest.PSObject.Properties["architecture"]
+        if (-not $architecture -or $architecture.Value -isnot [pscustomobject]) {
+            throw "Manifest '$manifestRelativePath' is missing an 'architecture' object"
+        }
+
+        foreach ($template in $templates.PSObject.Properties) {
+            $entry = $architecture.Value.PSObject.Properties[$template.Name]
+            if (-not $entry -or $entry.Value -isnot [pscustomobject]) {
+                throw "Manifest '$manifestRelativePath' is missing architecture '$($template.Name)'"
+            }
+            if ($template.Value -isnot [string] -or [string]::IsNullOrWhiteSpace($template.Value)) {
+                throw "Package '$Name' has no asset template for architecture '$($template.Name)'"
+            }
+            [pscustomobject]@{
+                Architecture = $template.Name
+                Template = $template.Value
+                Entry = $entry.Value
+            }
+        }
+    } else {
+        [pscustomobject]@{
+            Architecture = $null
+            Template = $assetTemplate
+            Entry = $manifest
+        }
+    }
+
+    $changed = $oldVersion -ne $version
+    $hashLines = foreach ($target in $targets) {
+        $assetName = Resolve-Template -Template $target.Template -Values @{
+            tag = $tag
+            raw_tag = $rawTag
+            version = $version
+        }
+        $asset = $release.assets | Where-Object { $_.name -eq $assetName } | Select-Object -First 1
+        if (-not $asset) {
+            $availableAssets = ($release.assets | ForEach-Object { $_.name }) -join ", "
+            throw "Asset '$assetName' not found for '$Name'. Available assets: $availableAssets"
+        }
+
+        $downloadUrl = Get-OptionalStringProperty -Object $asset -Name "browser_download_url"
+        if (-not $downloadUrl) {
+            throw "Asset '$assetName' does not include browser_download_url"
+        }
+
+        $digest = Get-OptionalStringProperty -Object $asset -Name "digest"
+        if (-not $digest) {
+            throw "Asset '$assetName' does not include digest. Cannot update hash from GitHub asset digest."
+        }
+        if ($digest -cnotmatch '\Asha256:[0-9a-fA-F]{64}\z') {
+            throw "Invalid digest for '$assetName': expected 'sha256:' followed by exactly 64 hexadecimal digits"
+        }
+
+        $hash = $digest.Substring("sha256:".Length)
+        if ($target.Entry.url -ne $downloadUrl -or $target.Entry.hash -ne $hash) {
+            $target.Entry.url = $downloadUrl
+            $target.Entry.hash = $hash
+            $changed = $true
+        }
+
+        if ($target.Architecture) {
+            "Hash ($($target.Architecture)): $hash"
+        } else {
+            "Hash: $hash"
+        }
+    }
+
+    if (-not $changed) {
         Write-Host "Already up to date: $manifestRelativePath"
         Write-Host "Version: $version"
         Write-Host ""
@@ -155,9 +198,6 @@ function Update-ScoopManifest {
     }
     
     $manifest.version = $version
-    $manifest.url = $downloadUrl
-    $manifest.hash = $hash
-    
     $json = $manifest | ConvertTo-Json -Depth 20
     [System.IO.File]::WriteAllText(
         (Resolve-Path $manifestPath),
@@ -167,7 +207,9 @@ function Update-ScoopManifest {
 
     Write-Host "Updated: $manifestRelativePath"
     Write-Host "Version: $oldVersion -> $version"
-    Write-Host "Hash: $hash"
+    foreach ($hashLine in $hashLines) {
+        Write-Host $hashLine
+    }
     Write-Host ""
 }
 

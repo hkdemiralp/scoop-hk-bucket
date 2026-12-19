@@ -17,10 +17,11 @@ scoop install keenblade/doublecmd-snapshot
 
 ## Available packages
 
-| Package | Description |
-|---|---|
-| `bettertrumpet` | BetterTrumpet portable package. |
+| Package              | Description                                               |
+|----------------------|-----------------------------------------------------------|
+| `bettertrumpet`      | BetterTrumpet portable package.                           |
 | `doublecmd-snapshot` | Double Commander snapshot build with persistent settings. |
+| `omnisshagent`       | SSH agent for Windows with OpenSSH, Pageant, and Cygwin/MSYS2 support. |
 
 ## Maintenance
 
