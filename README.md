@@ -13,6 +13,7 @@ scoop bucket add keenblade https://github.com/hkdemiralp/scoop-hk-bucket
 ```powershell
 scoop install keenblade/bettertrumpet
 scoop install keenblade/doublecmd-snapshot
+scoop install keenblade/omnisshagent
 ```
 
 ## Available packages
