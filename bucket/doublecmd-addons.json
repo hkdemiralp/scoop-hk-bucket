@@ -1,0 +1,53 @@
+{
+  "version": "1.0.0",
+  "description": "Edge Viewer and Android ADB add-ons for Double Commander Snapshot (Windows x64).",
+  "homepage": "https://github.com/hkdemiralp/scoop-hk-bucket",
+  "license": "MIT, Freeware",
+  "depends": "doublecmd-snapshot",
+  "architecture": {
+    "64bit": {
+      "url": [
+        "https://github.com/rg-software/wlx-edge-viewer/releases/download/v1.2.13/wlx-edge-viewer-v1.2.13-Windows.zip",
+        "https://www.uniqtec.eu/download/adb/adbplugin-windows.zip"
+      ],
+      "hash": [
+        "29051da08b14178022a3e7b9d890054c173992fa811e0cfb3a037407e71424be",
+        "d48f7c2ac6e3897659740984941a7d5eea3e730c16de82806227686e8d3baf2e"
+      ],
+      "extract_to": [
+        "plugins/wlx/edge-viewer",
+        "plugins/wfx/adbplugin-windows"
+      ]
+    }
+  },
+  "pre_install": [
+    "if ((get_config NO_JUNCTION) -or -not $bucket) { abort 'Install this add-on from its Scoop bucket with current junctions enabled.' }",
+    "$helper = Join-Path (Find-BucketDirectory -Name $bucket -Root) 'scripts\\addons\\register-doublecmd-addon.ps1'",
+    "try { Copy-Item -LiteralPath $helper -Destination (Join-Path $dir 'register-doublecmd-addon.ps1') -ErrorAction Stop } catch { abort $_.Exception.Message }"
+  ],
+  "pre_uninstall": [
+    "$script:DoubleCmdAddonClosedProfile = $null",
+    "$helper = Join-Path $dir 'register-doublecmd-addon.ps1'",
+    "$isUpdate = [bool](Get-PSCallStack | Where-Object ScriptName -like '*\\scoop-update.ps1')",
+    "if ($isUpdate -and (get_config NO_JUNCTION)) { abort 'Update deferred. Enable Scoop current junctions before updating this add-on.' }",
+    "try {",
+    "    $script:DoubleCmdAddonHook = [scriptblock]::Create((Get-Content -LiteralPath $helper -Raw -ErrorAction Stop))",
+    "    $script:DoubleCmdAddonClosedProfile = & $helper -ScoopRoot (basedir $global) -SnapshotRoots @($scoopdir, $globaldir) -Action Close",
+    "} catch { abort ('Double Commander add-on operation deferred: ' + $_.Exception.Message) }"
+  ],
+  "post_uninstall": [
+    "if ($script:DoubleCmdAddonClosedProfile -and (Get-PSCallStack | Where-Object ScriptName -like '*\\scoop-uninstall.ps1')) {",
+    "    & $script:DoubleCmdAddonHook -ScoopRoot (basedir $global) -Action Restart -ClosedProfile $script:DoubleCmdAddonClosedProfile",
+    "    $script:DoubleCmdAddonClosedProfile = $null",
+    "}"
+  ],
+  "post_install": [
+    "$helper = Join-Path $dir 'register-doublecmd-addon.ps1'",
+    "if (Get-PSCallStack | Where-Object ScriptName -like '*\\scoop-update.ps1') {",
+    "    if ($script:DoubleCmdAddonClosedProfile) { & $helper -ScoopRoot (basedir $global) -Action Restart -ClosedProfile $script:DoubleCmdAddonClosedProfile }",
+    "    $script:DoubleCmdAddonClosedProfile = $null",
+    "} else {",
+    "    & $helper -ScoopRoot (basedir $global) -SnapshotRoots @($scoopdir, $globaldir)",
+    "}"
+  ]
+}
