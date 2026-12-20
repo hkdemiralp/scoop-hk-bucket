@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)]
     [string]$ScoopRoot,
     [string[]]$SnapshotRoots = @($ScoopRoot),
-    [ValidateSet('Register', 'Close', 'Restart')]
+    [ValidateSet('Register', 'Upgrade', 'Close', 'Restart')]
     [string]$Action = 'Register',
     [object]$ClosedProfile
 )
@@ -83,6 +83,10 @@ function Close-SnapshotProfile($Profile) {
 function Restart-SnapshotProfile($Profile) {
     if (-not $Profile) { return }
     try {
+        if (-not (Test-Path -LiteralPath $Profile.Executable -PathType Leaf)) {
+            Write-Warning "Double Commander restart skipped because the executable is unavailable: '$($Profile.Executable)'."
+            return
+        }
         if (-not (Get-TargetProcess $Profile)) {
             Start-Process -FilePath $Profile.Executable -ArgumentList ('--config-dir="{0}"' -f $Profile.Settings)
         }
@@ -117,7 +121,17 @@ $addons = @(
         Path = Join-Path $current 'plugins\wfx\adbplugin-windows\ADBPlugin.wfx64'
         DetectString = $null
     }
+    [pscustomobject]@{
+        Kind = 'Wlx'
+        Name = 'CudaLister'
+        Path = Join-Path $current 'plugins\wlx\cudalister\cudalister.wlx64'
+        DetectString = 'EXT="PS1" | EXT="PSM1" | EXT="PSD1" | EXT="PY" | EXT="JS" | EXT="C" | EXT="H" | EXT="CPP" | EXT="HPP"'
+    }
 )
+if ($Action -eq 'Upgrade') {
+    # Introduce CudaLister without restoring any older entry the user removed.
+    $addons = @($addons | Where-Object Name -eq 'CudaLister')
+}
 $retry = Join-Path $current $MyInvocation.MyCommand.Name
 $stagedPath = $null
 
@@ -154,7 +168,7 @@ try {
             if (-not $registered) { $addon }
         })
         if ($missing.Count -eq 0) {
-            Write-Host 'Both add-ons are already registered. Existing settings were preserved.'
+            Write-Host 'The requested add-ons are already registered. Existing settings were preserved.'
             Restart-SnapshotProfile $ClosedProfile
             return
         }
@@ -197,7 +211,8 @@ try {
     $roots = ($SnapshotRoots | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ', '
     $retryPath = $retry.Replace("'", "''")
     $retryRoot = $ScoopRoot.Replace("'", "''")
-    Write-Host "Retry: & '$retryPath' -ScoopRoot '$retryRoot' -SnapshotRoots @($roots)"
+    Write-Host "Retry: & '$retryPath' -ScoopRoot '$retryRoot' -SnapshotRoots @($roots) -Action $Action"
+    Restart-SnapshotProfile $ClosedProfile
 } finally {
     if ($stagedPath -and (Test-Path -LiteralPath $stagedPath)) { Remove-Item -LiteralPath $stagedPath }
 }

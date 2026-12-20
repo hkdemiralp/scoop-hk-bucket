@@ -5,11 +5,11 @@
       "name": "edge-viewer",
       "type": "wlx",
       "status": "core",
-      "version": "1.1.0",
+      "version": "1.2.13",
       "repo": "rg-software/wlx-edge-viewer",
-      "asset_template": "wlx-edge-viewer-v{version}.zip",
-      "url": "https://github.com/rg-software/wlx-edge-viewer/releases/download/v1.1.0/wlx-edge-viewer-v1.1.0.zip",
-      "hash": "2002dea22d13de186b52b7bc0191f2407b7ffd0824c336b80cf9c1d24bdcc68d",
+      "asset_template": "wlx-edge-viewer-v{version}-Windows.zip",
+      "url": "https://github.com/rg-software/wlx-edge-viewer/releases/download/v1.2.13/wlx-edge-viewer-v1.2.13-Windows.zip",
+      "hash": "29051da08b14178022a3e7b9d890054c173992fa811e0cfb3a037407e71424be",
       "hash_algorithm": "sha256",
       "version_source": {
         "type": "github_latest_release",
@@ -20,7 +20,7 @@
       "required_files": [
         "EdgeViewer.wlx",
         "EdgeViewer.wlx64",
-        "edgeviewer.ini",
+        "edgeviewer.ini.sample",
         "pluginst.inf",
         "assets/markdown/marked.umd.js",
         "assets/mermaid/mermaid.min.js",
@@ -53,6 +53,30 @@
         "bin/ADBHelper.apk",
         "bin/AdbWinApi.dll",
         "bin/AdbWinUsbApi.dll"
+      ]
+    },
+    {
+      "name": "cudalister",
+      "type": "wlx",
+      "status": "core",
+      "version": "1.9.0.3",
+      "repo": "Alexey-T/CudaLister",
+      "asset_template": "wlx_cudalister_{version}.zip",
+      "url": "https://github.com/Alexey-T/CudaLister/releases/download/1.9.0.3/wlx_cudalister_1.9.0.3.zip",
+      "hash": "f3884d61efbfe269aa328d61e54ba9e14ff0ba034653a7fc693a0e3ad4b35c3f",
+      "hash_algorithm": "sha256",
+      "version_source": {
+        "type": "github_latest_release",
+        "tag_prefix": ""
+      },
+      "license": "MPL-2.0",
+      "target_dir": "plugins/wlx/cudalister",
+      "required_files": [
+        "cudalister.wlx64",
+        "pluginst.inf",
+        "lexers/PowerShell.lcf",
+        "lexers/PowerShell.cuda-lexmap",
+        "readme/readme.txt"
       ]
     }
   ]

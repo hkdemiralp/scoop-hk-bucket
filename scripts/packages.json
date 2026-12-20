@@ -23,5 +23,9 @@
     },
     "tag_prefix": "v",
     "hash_source": "github_asset_digest"
+  },
+  "doublecmd-addons": {
+    "manifest": "bucket/doublecmd-addons.json",
+    "components": "scripts/addons/doublecmd-addons.sources.json"
   }
 }

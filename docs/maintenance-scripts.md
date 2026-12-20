@@ -32,7 +32,9 @@ Current supported hash source:
 github_asset_digest
 ```
 
-This reads the SHA256 digest exposed by GitHub release assets. The script does not download the release zip file.
+This reads the SHA-256 digest exposed by GitHub release assets. The updater uses the release metadata for those downloads.
+
+The `doublecmd-addons` entry points to `scripts/addons/doublecmd-addons.sources.json`. Its `core` entries define the component order and pins for the Scoop manifest and the existing add-on builder. Keep the URL, hash, and extraction directory aligned across the two files.
 
 ## Update one package
 
@@ -54,7 +56,17 @@ Run `git diff` after the script finishes to review the manifest changes.
 .\scripts\update-scoop-manifest.ps1 all-packages
 ```
 
-This updates every package defined in `scripts/packages.json`.
+This checks every package defined in `scripts/packages.json`, including the Double Commander add-on bundle.
+
+## Update Double Commander add-ons
+
+```powershell
+.\scripts\update-scoop-manifest.ps1 doublecmd-addons
+```
+
+The updater checks each component independently. `github_latest_release` uses an exact asset from a stable GitHub release and its published SHA-256. `archive_text_first_line` downloads the configured publisher ZIP to temporary storage, checks its required files, reads the first-line version, and computes SHA-256 locally.
+
+If one or more verified versions are newer, the updater changes those pins in the source list and the matching manifest URL and hash pairs, then increments the bundle patch version once. If all pins match, both files stay byte-for-byte unchanged. Same-version drift, an ambiguous or failed lookup, and a mismatch between the source list and manifest require review before either file is changed.
 
 ## Commit an update
 
@@ -100,7 +112,7 @@ scoop update bettertrumpet
 git diff -- bucket
 ```
 
-Review the diff carefully before committing. The update helper only updates manifest files and shows diffs. It does not run Scoop update commands, commit changes, or push to GitHub.
+Review the diff carefully before committing. The update helper writes manifest updates and the companion component pins for `doublecmd-addons`, then shows the diff. It does not run Scoop update commands, commit changes, or push to GitHub.
 
 ## Update installed Scoop apps
 
