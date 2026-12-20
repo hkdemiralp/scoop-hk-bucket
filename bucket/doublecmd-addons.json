@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "description": "Edge Viewer, CudaLister, csvtab-wlx, and Android ADB add-ons for Double Commander Snapshot (Windows x64).",
+  "version": "1.3.0",
+  "description": "Edge Viewer, CudaLister, csvtab-wlx, sqlite-wlx, and Android ADB add-ons for Double Commander Snapshot (Windows x64).",
   "homepage": "https://github.com/hkdemiralp/scoop-hk-bucket",
   "license": "MIT, MPL-2.0, GPL-2.0, Freeware",
   "depends": "doublecmd-snapshot",
@@ -10,19 +10,22 @@
         "https://github.com/rg-software/wlx-edge-viewer/releases/download/v1.2.13/wlx-edge-viewer-v1.2.13-Windows.zip",
         "https://www.uniqtec.eu/download/adb/adbplugin-windows.zip",
         "https://github.com/Alexey-T/CudaLister/releases/download/1.9.0.3/wlx_cudalister_1.9.0.3.zip",
-        "https://github.com/little-brother/csvtab-wlx/releases/download/1.0.7/csvtab.zip"
+        "https://github.com/little-brother/csvtab-wlx/releases/download/1.0.7/csvtab.zip",
+        "https://github.com/little-brother/sqlite-wlx/releases/download/1.1.4/sqlite-wlx.zip"
       ],
       "hash": [
         "29051da08b14178022a3e7b9d890054c173992fa811e0cfb3a037407e71424be",
         "d48f7c2ac6e3897659740984941a7d5eea3e730c16de82806227686e8d3baf2e",
         "f3884d61efbfe269aa328d61e54ba9e14ff0ba034653a7fc693a0e3ad4b35c3f",
-        "da437083a04d28dcfea25b61ca2a8cd75e9f51c01f3a8c808b6ea6807326e0bd"
+        "da437083a04d28dcfea25b61ca2a8cd75e9f51c01f3a8c808b6ea6807326e0bd",
+        "f888b37d3a40da3efc092141cb1a7bf23382ce90447baf1bdff3ecdc3938a67f"
       ],
       "extract_to": [
         "plugins/wlx/edge-viewer",
         "plugins/wfx/adbplugin-windows",
         "plugins/wlx/cudalister",
-        "plugins/wlx/csvtab"
+        "plugins/wlx/csvtab",
+        "plugins/wlx/sqlite-wlx"
       ]
     }
   },
@@ -52,10 +55,11 @@
     "$update = Get-PSCallStack | Where-Object { $_.FunctionName -eq 'update' -and $_.ScriptName -like '*\\scoop-update.ps1' } | Select-Object -First 1",
     "$previous = if ($update) { $update.GetFrameVariables() }",
     "$action = 'Register'",
+    "$migration = @{}",
     "if ($previous -and $previous['app'].Value -match '(?:^|/)doublecmd-addons$') {",
-    "    $oldVersion = [version]$previous['old_version'].Value",
-    "    $action = if ($oldVersion -lt [version]'1.1.0') { 'Upgrade' } elseif ($oldVersion -lt [version]'1.2.0') { 'RegisterCsvtab' } else { 'Restart' }",
+    "    $action = 'Upgrade'",
+    "    $migration.PreviousVersion = $previous['old_version'].Value",
     "}",
-    "try { & $helper -ScoopRoot (basedir $global) -SnapshotRoots @($scoopdir, $globaldir) -Action $action -ClosedProfile $script:DoubleCmdAddonClosedProfile } finally { $script:DoubleCmdAddonClosedProfile = $null }"
+    "try { & $helper -ScoopRoot (basedir $global) -SnapshotRoots @($scoopdir, $globaldir) -Action $action -ClosedProfile $script:DoubleCmdAddonClosedProfile @migration } finally { $script:DoubleCmdAddonClosedProfile = $null }"
   ]
 }

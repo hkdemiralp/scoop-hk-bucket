@@ -102,6 +102,30 @@
         "pluginst.inf",
         "readme.txt"
       ]
+    },
+    {
+      "name": "sqlite-wlx",
+      "type": "wlx",
+      "status": "core",
+      "version": "1.1.4",
+      "repo": "little-brother/sqlite-wlx",
+      "asset_template": "sqlite-wlx.zip",
+      "url": "https://github.com/little-brother/sqlite-wlx/releases/download/1.1.4/sqlite-wlx.zip",
+      "hash": "f888b37d3a40da3efc092141cb1a7bf23382ce90447baf1bdff3ecdc3938a67f",
+      "hash_algorithm": "sha256",
+      "version_source": {
+        "type": "github_latest_release",
+        "tag_prefix": "",
+        "allow_missing_digest": true
+      },
+      "license": "GPL-2.0",
+      "target_dir": "plugins/wlx/sqlite-wlx",
+      "required_files": [
+        "sqlite-wlx.wlx64",
+        "default.ini",
+        "pluginst.inf",
+        "readme.txt"
+      ]
     }
   ]
 }

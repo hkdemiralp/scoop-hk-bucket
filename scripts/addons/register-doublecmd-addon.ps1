@@ -5,7 +5,8 @@ param(
     [string[]]$SnapshotRoots = @($ScoopRoot),
     [ValidateSet('Register', 'Upgrade', 'RegisterCsvtab', 'Close', 'Restart')]
     [string]$Action = 'Register',
-    [object]$ClosedProfile
+    [object]$ClosedProfile,
+    [version]$PreviousVersion = '1.0.0'
 )
 
 Set-StrictMode -Version Latest
@@ -112,30 +113,45 @@ $addons = @(
     [pscustomobject]@{
         Kind = 'Wlx'
         Name = 'EdgeViewer'
+        IntroducedIn = [version]'1.0.0'
         Path = Join-Path $current 'plugins\wlx\edge-viewer\EdgeViewer.wlx64'
         DetectString = 'EXT="MD" | EXT="MARKDOWN"'
     }
     [pscustomobject]@{
         Kind = 'Wfx'
         Name = 'ADBPlugin'
+        IntroducedIn = [version]'1.0.0'
         Path = Join-Path $current 'plugins\wfx\adbplugin-windows\ADBPlugin.wfx64'
         DetectString = $null
     }
     [pscustomobject]@{
         Kind = 'Wlx'
         Name = 'CudaLister'
+        IntroducedIn = [version]'1.1.0'
         Path = Join-Path $current 'plugins\wlx\cudalister\cudalister.wlx64'
         DetectString = 'EXT="PS1" | EXT="PSM1" | EXT="PSD1" | EXT="PY" | EXT="JS" | EXT="C" | EXT="H" | EXT="CPP" | EXT="HPP"'
     }
     [pscustomobject]@{
         Kind = 'Wlx'
         Name = 'csvtab'
+        IntroducedIn = [version]'1.2.0'
         Path = Join-Path $current 'plugins\wlx\csvtab\csvtab.wlx64'
         DetectString = 'EXT="CSV"'
     }
+    [pscustomobject]@{
+        Kind = 'Wlx'
+        Name = 'sqlite-wlx'
+        IntroducedIn = [version]'1.3.0'
+        Path = Join-Path $current 'plugins\wlx\sqlite-wlx\sqlite-wlx.wlx64'
+        DetectString = 'MULTIMEDIA & ([0]="S" & [1]="Q" & [2]="L" & [3]="i" & [4]="t" & [5]="e")'
+    }
 )
 if ($Action -eq 'Upgrade') {
-    $addons = @($addons | Where-Object Name -in 'CudaLister', 'csvtab')
+    $addons = @($addons | Where-Object { $_.IntroducedIn -gt $PreviousVersion })
+    if (-not $addons.Count) {
+        Restart-SnapshotProfile $ClosedProfile
+        return
+    }
 } elseif ($Action -eq 'RegisterCsvtab') {
     $addons = @($addons | Where-Object Name -eq 'csvtab')
 }
@@ -218,7 +234,8 @@ try {
     $roots = ($SnapshotRoots | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ', '
     $retryPath = $retry.Replace("'", "''")
     $retryRoot = $ScoopRoot.Replace("'", "''")
-    Write-Host "Retry: & '$retryPath' -ScoopRoot '$retryRoot' -SnapshotRoots @($roots) -Action $Action"
+    $retryVersion = if ($Action -eq 'Upgrade') { " -PreviousVersion '$PreviousVersion'" } else { '' }
+    Write-Host "Retry: & '$retryPath' -ScoopRoot '$retryRoot' -SnapshotRoots @($roots) -Action $Action$retryVersion"
     Restart-SnapshotProfile $ClosedProfile
 } finally {
     if ($stagedPath -and (Test-Path -LiteralPath $stagedPath)) { Remove-Item -LiteralPath $stagedPath }
