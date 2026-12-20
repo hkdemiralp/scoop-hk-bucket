@@ -54,7 +54,7 @@ Run `git diff` after the script finishes to review the manifest changes.
 .\scripts\update-scoop-manifest.ps1 all-packages
 ```
 
-This updates every package defined in `scripts/packages.json`. The manifest updater currently manages `bettertrumpet`, `doublecmd-snapshot`, and `omnisshagent` (AMD64 and ARM64).
+This updates every package defined in `scripts/packages.json`.
 
 ## Commit an update
 
@@ -115,9 +115,9 @@ This script is different from `update-scoop-manifest.ps1`.
 `update-scoop-manifest.ps1` updates bucket manifest files in this repository.
 `update-installed-scoop-apps.ps1` updates apps already installed on the local machine.
 
-For managed GUI or tray apps, the script can close the running process before update and restart it afterwards only if it was already running.
+The installed-app updater attempts to update each outdated package reported by Scoop. For the apps listed below, it also closes a running process before the update and restarts it afterwards if it was running.
 
-Apps managed by the installed-app updater:
+Apps configured for automatic stop and restart
 
 ```txt
 bettertrumpet
