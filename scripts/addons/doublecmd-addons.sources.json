@@ -78,6 +78,30 @@
         "lexers/PowerShell.cuda-lexmap",
         "readme/readme.txt"
       ]
+    },
+    {
+      "name": "csvtab-wlx",
+      "type": "wlx",
+      "status": "core",
+      "version": "1.0.7",
+      "repo": "little-brother/csvtab-wlx",
+      "asset_template": "csvtab.zip",
+      "url": "https://github.com/little-brother/csvtab-wlx/releases/download/1.0.7/csvtab.zip",
+      "hash": "da437083a04d28dcfea25b61ca2a8cd75e9f51c01f3a8c808b6ea6807326e0bd",
+      "hash_algorithm": "sha256",
+      "version_source": {
+        "type": "github_latest_release",
+        "tag_prefix": "",
+        "allow_missing_digest": true
+      },
+      "license": "GPL-2.0",
+      "target_dir": "plugins/wlx/csvtab",
+      "required_files": [
+        "csvtab.wlx64",
+        "default.ini",
+        "pluginst.inf",
+        "readme.txt"
+      ]
     }
   ]
 }

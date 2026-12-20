@@ -65,7 +65,7 @@ function Get-GitHubRelease([string]$Repo) {
     }
 }
 
-function Get-GitHubAsset($Release, [string]$AssetName, [string]$Name) {
+function Get-GitHubAsset($Release, [string]$AssetName, [string]$Name, [string]$ExpectedUrl, [bool]$AllowMissingDigest) {
     $matches = @($Release.assets | Where-Object { $_.name -ceq $AssetName })
     if ($matches.Count -ne 1) {
         $available = ($Release.assets | ForEach-Object { $_.name }) -join ', '
@@ -74,11 +74,22 @@ function Get-GitHubAsset($Release, [string]$AssetName, [string]$Name) {
 
     $url = Get-OptionalStringProperty -Object $matches[0] -Name 'browser_download_url'
     if (-not $url) { throw "Asset '$AssetName' does not include browser_download_url" }
+    if ($ExpectedUrl -and $url -cne $ExpectedUrl) {
+        throw "Unexpected download URL for '$AssetName': $url"
+    }
     $digest = Get-OptionalStringProperty -Object $matches[0] -Name 'digest'
+    if (-not $digest -and $AllowMissingDigest -and $ExpectedUrl) {
+        $archivePath = [IO.Path]::GetTempFileName()
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $archivePath -UseBasicParsing -TimeoutSec 60
+            $hash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+            return [pscustomobject]@{ Url = $url; Hash = $hash; Evidence = 'locally computed SHA-256' }
+        } finally { Remove-Item -LiteralPath $archivePath }
+    }
     if ($digest -cnotmatch '\Asha256:[0-9a-fA-F]{64}\z') {
         throw "Missing or invalid digest for '$AssetName': expected 'sha256:' and 64 hexadecimal digits"
     }
-    [pscustomobject]@{ Url = $url; Hash = $digest.Substring('sha256:'.Length) }
+    [pscustomobject]@{ Url = $url; Hash = $digest.Substring('sha256:'.Length); Evidence = 'GitHub published SHA-256' }
 }
 
 function Get-AddonGitHubAssetName($Source, [string]$Version, [string]$Tag) {
@@ -97,11 +108,11 @@ function Get-AddonCandidate($Source) {
             $version = $tag.Substring($prefix.Length)
             if ($version -cnotmatch '\A[0-9]+(?:\.[0-9]+){1,3}\z') { throw "Ambiguous stable version '$version'" }
             $assetName = Get-AddonGitHubAssetName $Source $version $tag
-            $asset = Get-GitHubAsset $release $assetName $Source.name
-            if ($asset.Url -cne "https://github.com/$($Source.repo)/releases/download/$tag/$assetName") {
-                throw "Unexpected download URL for '$assetName': $($asset.Url)"
-            }
-            [pscustomobject]@{ Version = $version; Url = $asset.Url; Hash = $asset.Hash; Evidence = 'GitHub published SHA-256' }
+            $expectedUrl = "https://github.com/$($Source.repo)/releases/download/$tag/$assetName"
+            $optIn = $Source.version_source.PSObject.Properties['allow_missing_digest']
+            $allowMissingDigest = $null -ne $optIn -and $optIn.Value -is [bool] -and $optIn.Value
+            $asset = Get-GitHubAsset $release $assetName $Source.name $expectedUrl $allowMissingDigest
+            [pscustomobject]@{ Version = $version; Url = $asset.Url; Hash = $asset.Hash; Evidence = $asset.Evidence }
         }
         'archive_text_first_line' {
             $archivePath = [IO.Path]::GetTempFileName()

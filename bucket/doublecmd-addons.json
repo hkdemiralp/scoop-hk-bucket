@@ -1,25 +1,28 @@
 {
-  "version": "1.1.0",
-  "description": "Edge Viewer, CudaLister, and Android ADB add-ons for Double Commander Snapshot (Windows x64).",
+  "version": "1.2.0",
+  "description": "Edge Viewer, CudaLister, csvtab-wlx, and Android ADB add-ons for Double Commander Snapshot (Windows x64).",
   "homepage": "https://github.com/hkdemiralp/scoop-hk-bucket",
-  "license": "MIT, MPL-2.0, Freeware",
+  "license": "MIT, MPL-2.0, GPL-2.0, Freeware",
   "depends": "doublecmd-snapshot",
   "architecture": {
     "64bit": {
       "url": [
         "https://github.com/rg-software/wlx-edge-viewer/releases/download/v1.2.13/wlx-edge-viewer-v1.2.13-Windows.zip",
         "https://www.uniqtec.eu/download/adb/adbplugin-windows.zip",
-        "https://github.com/Alexey-T/CudaLister/releases/download/1.9.0.3/wlx_cudalister_1.9.0.3.zip"
+        "https://github.com/Alexey-T/CudaLister/releases/download/1.9.0.3/wlx_cudalister_1.9.0.3.zip",
+        "https://github.com/little-brother/csvtab-wlx/releases/download/1.0.7/csvtab.zip"
       ],
       "hash": [
         "29051da08b14178022a3e7b9d890054c173992fa811e0cfb3a037407e71424be",
         "d48f7c2ac6e3897659740984941a7d5eea3e730c16de82806227686e8d3baf2e",
-        "f3884d61efbfe269aa328d61e54ba9e14ff0ba034653a7fc693a0e3ad4b35c3f"
+        "f3884d61efbfe269aa328d61e54ba9e14ff0ba034653a7fc693a0e3ad4b35c3f",
+        "da437083a04d28dcfea25b61ca2a8cd75e9f51c01f3a8c808b6ea6807326e0bd"
       ],
       "extract_to": [
         "plugins/wlx/edge-viewer",
         "plugins/wfx/adbplugin-windows",
-        "plugins/wlx/cudalister"
+        "plugins/wlx/cudalister",
+        "plugins/wlx/csvtab"
       ]
     }
   },
@@ -50,7 +53,8 @@
     "$previous = if ($update) { $update.GetFrameVariables() }",
     "$action = 'Register'",
     "if ($previous -and $previous['app'].Value -match '(?:^|/)doublecmd-addons$') {",
-    "    $action = if ($previous['old_version'].Value -eq '1.0.0') { 'Upgrade' } else { 'Restart' }",
+    "    $oldVersion = [version]$previous['old_version'].Value",
+    "    $action = if ($oldVersion -lt [version]'1.1.0') { 'Upgrade' } elseif ($oldVersion -lt [version]'1.2.0') { 'RegisterCsvtab' } else { 'Restart' }",
     "}",
     "try { & $helper -ScoopRoot (basedir $global) -SnapshotRoots @($scoopdir, $globaldir) -Action $action -ClosedProfile $script:DoubleCmdAddonClosedProfile } finally { $script:DoubleCmdAddonClosedProfile = $null }"
   ]

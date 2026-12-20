@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)]
     [string]$ScoopRoot,
     [string[]]$SnapshotRoots = @($ScoopRoot),
-    [ValidateSet('Register', 'Upgrade', 'Close', 'Restart')]
+    [ValidateSet('Register', 'Upgrade', 'RegisterCsvtab', 'Close', 'Restart')]
     [string]$Action = 'Register',
     [object]$ClosedProfile
 )
@@ -127,10 +127,17 @@ $addons = @(
         Path = Join-Path $current 'plugins\wlx\cudalister\cudalister.wlx64'
         DetectString = 'EXT="PS1" | EXT="PSM1" | EXT="PSD1" | EXT="PY" | EXT="JS" | EXT="C" | EXT="H" | EXT="CPP" | EXT="HPP"'
     }
+    [pscustomobject]@{
+        Kind = 'Wlx'
+        Name = 'csvtab'
+        Path = Join-Path $current 'plugins\wlx\csvtab\csvtab.wlx64'
+        DetectString = 'EXT="CSV"'
+    }
 )
 if ($Action -eq 'Upgrade') {
-    # Introduce CudaLister without restoring any older entry the user removed.
-    $addons = @($addons | Where-Object Name -eq 'CudaLister')
+    $addons = @($addons | Where-Object Name -in 'CudaLister', 'csvtab')
+} elseif ($Action -eq 'RegisterCsvtab') {
+    $addons = @($addons | Where-Object Name -eq 'csvtab')
 }
 $retry = Join-Path $current $MyInvocation.MyCommand.Name
 $stagedPath = $null
