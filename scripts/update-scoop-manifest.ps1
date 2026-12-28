@@ -156,8 +156,8 @@ function Save-AddonUpdate([string]$ManifestPath, $Manifest, [byte[]]$ManifestBef
             [Convert]::ToBase64String([IO.File]::ReadAllBytes($SourcesPath)) -cne [Convert]::ToBase64String($SourcesBefore)) {
             throw 'The add-on manifest or component pins changed during discovery. Recheck and retry.'
         }
-        [IO.File]::WriteAllText($manifestTemp, ($Manifest | ConvertTo-Json -Depth 30) + [Environment]::NewLine, $encoding)
-        [IO.File]::WriteAllText($sourcesTemp, ($SourceList | ConvertTo-Json -Depth 30) + [Environment]::NewLine, $encoding)
+        [IO.File]::WriteAllText($manifestTemp, ($Manifest | ConvertTo-Json -Depth 30).Replace("`r`n", "`n") + "`n", $encoding)
+        [IO.File]::WriteAllText($sourcesTemp, ($SourceList | ConvertTo-Json -Depth 30).Replace("`r`n", "`n") + "`n", $encoding)
         [IO.File]::Replace($sourcesTemp, $SourcesPath, $sourcesBackup)
         try {
             [IO.File]::Replace($manifestTemp, $ManifestPath, [NullString]::Value)
@@ -371,7 +371,7 @@ function Update-ScoopManifest {
     $json = $manifest | ConvertTo-Json -Depth 20
     [System.IO.File]::WriteAllText(
         (Resolve-Path $manifestPath),
-        $json + "`n",
+        $json.Replace("`r`n", "`n") + "`n",
         [System.Text.UTF8Encoding]::new($false)
     )
 

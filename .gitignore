@@ -1,4 +1,23 @@
+# Operating-system metadata
 .DS_Store
 Thumbs.db
+Desktop.ini
+
+# Editor temporary files
+*.swp
+*.swo
+*~
+
+# Local environment and secret files
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Scoop bucket build output
 *.log
 build/
