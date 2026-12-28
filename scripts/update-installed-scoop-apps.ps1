@@ -66,6 +66,40 @@ function Start-ManagedApp {
     Start-Process $startCommand
 }
 
+function Update-DoubleCmdSnapshot {
+    $helper = Join-Path $PSScriptRoot 'addons\register-doublecmd-addon.ps1'
+    $closedProfile = $null
+    if (Get-Process -Name doublecmd -ErrorAction SilentlyContinue) {
+        try {
+            $prefix = scoop prefix doublecmd-snapshot
+            if ($LASTEXITCODE -ne 0 -or $prefix -isnot [string] -or -not [IO.Path]::IsPathRooted($prefix)) {
+                throw 'Could not identify the installed Scoop package path.'
+            }
+            $packageDir = Split-Path -Parent $prefix
+            $appsDir = Split-Path -Parent $packageDir
+            if ((Split-Path -Leaf $packageDir) -ine 'doublecmd-snapshot' -or (Split-Path -Leaf $appsDir) -ine 'apps') {
+                throw "Unexpected Scoop package path: '$prefix'."
+            }
+            $scoopRoot = Split-Path -Parent $appsDir
+            $closedProfile = & $helper -ScoopRoot $scoopRoot -Action Close
+        } catch {
+            Write-Warning "Double Commander Snapshot update deferred. $($_.Exception.Message)"
+            return
+        }
+    }
+
+    try {
+        scoop update doublecmd-snapshot
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Double Commander Snapshot update failed (Scoop exit code $LASTEXITCODE)."
+        }
+    } finally {
+        if ($closedProfile) {
+            & $helper -ScoopRoot $scoopRoot -Action Restart -ClosedProfile $closedProfile
+        }
+    }
+}
+
 Write-Host "Updating Scoop buckets..."
 scoop update
 
@@ -102,7 +136,11 @@ if ($remainingApps.Count -gt 0) {
 
     foreach ($packageName in $remainingApps) {
         Write-Host "Updating app: $packageName"
-        scoop update $packageName
+        if ($packageName -eq 'doublecmd-snapshot') {
+            Update-DoubleCmdSnapshot
+        } else {
+            scoop update $packageName
+        }
     }
 }
 

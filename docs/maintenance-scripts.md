@@ -135,3 +135,5 @@ Apps configured for automatic stop and restart
 bettertrumpet
 super-productivity
 ```
+
+For Double Commander Snapshot, the helper requests a normal close of the instance using the package's persistent Scoop profile. If it cannot close that instance, it defers the update. If it closed the instance, it requests a restart with the same profile after the update attempt.
