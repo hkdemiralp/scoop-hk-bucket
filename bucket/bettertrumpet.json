@@ -1,10 +1,10 @@
 {
-  "version": "3.5.3",
+  "version": "3.6.0",
   "description": "A refined fork of EarTrumpet with enhanced Windows volume mixer features.",
   "homepage": "https://github.com/xammen/BetterTrumpet",
   "license": "MIT",
-  "url": "https://github.com/xammen/BetterTrumpet/releases/download/v3.5.3/BetterTrumpet-3.5.3-portable.zip",
-  "hash": "4bc5faebd376d5f8ccb13fa92941520b2cdfa77802f330dcbc07f9017b877f55",
+  "url": "https://github.com/xammen/BetterTrumpet/releases/download/v3.6.0/BetterTrumpet-3.6.0-portable.zip",
+  "hash": "a9906856d2015631959616552188a7bf830ac8c2fe3629a4595802c27bca92fd",
   "bin": "BetterTrumpet.exe",
   "shortcuts": [
     [
